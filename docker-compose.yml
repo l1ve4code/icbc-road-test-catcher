@@ -1,13 +1,20 @@
+# ICBC road test appointment catcher.
+# See README.md for env var descriptions and how to find LOCATION_IDS.
 services:
   icbc-catcher:
     build: .
     container_name: icbc-road-test-catcher
     environment:
       - TZ=America/Vancouver
-      - USER_LAST_NAME=YourLastName
-      - USER_LICENSE_NUMBER=1234567
-      - USER_KEYWORD=your_keyword_here
-      - USER_GMAIL=your.email@gmail.com
-      - USER_GMAIL_APP_PASSWORD=your_16_character_app_password
-      - DESIRED_DATE_START=2025-06-24
-      - DESIRED_DATE_END=2025-06-30
+      - USER_LAST_NAME=YourLastName  # TODO: change to yours
+      - USER_LICENSE_NUMBER=1234567  # TODO: change to yours
+      - USER_KEYWORD=your_keyword_here  # TODO: change to yours
+      - USER_GMAIL=your.email@gmail.com   # TODO: change to yours
+      - USER_GMAIL_APP_PASSWORD=your_16_character_app_password  # TODO: change to yours
+      - DESIRED_DATE_START=  # TODO: required, YYYY-MM-DD. A past date is fine; search starts from tomorrow.
+      - DESIRED_DATE_END=    # TODO: required, YYYY-MM-DD. Last bookable day is the day before this.
+      - LOCATION_IDS=  # TODO: comma-separated. e.g. LOCATION_IDS=9,93 (See README for how to find IDs. For example, 9=Vancouver, 93=Richmond)
+      - EXCLUDED_DATES=  # Optional. Comma-separated YYYY-MM-DD dates to skip inside the range, e.g. 2026-11-19,2026-11-20
+      - NOTIFY_EMAILS=  # Optional. Comma-separated emails to notify on successful booking, e.g. a@x.com,b@y.com
+    volumes:
+      - ./logs:/app/logs  # verbose logs written here, timestamped per run

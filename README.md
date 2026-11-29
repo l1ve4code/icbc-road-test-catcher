@@ -108,12 +108,23 @@ export DESIRED_DATE_END="2025-06-30"
 ### Date Range
 
 The desired date range is now configured via environment variables:
-- `DESIRED_DATE_START`: Start date in YYYY-MM-DD format (default: 2025-06-24)
-- `DESIRED_DATE_END`: End date in YYYY-MM-DD format (default: 2025-06-30)
+- `DESIRED_DATE_START`: Start date in YYYY-MM-DD format. **Required**, no default. A start date in the past is fine — the search automatically begins from tomorrow instead, so a long-running catcher needs no reconfiguration as its window opens.
+- `DESIRED_DATE_END`: End date in YYYY-MM-DD format. **Required**, no default. Once this date passes the script keeps running and logs a warning each cycle rather than exiting, so you can widen the window without a restart. Note ICBC has no same-day slots, so the last bookable day is the day before this date.
+- `EXCLUDED_DATES`: Comma-separated `YYYY-MM-DD` dates to skip even when they fall inside the desired range. Optional. Useful for workdays you can't take off — the range stays wide, and you subtract the specific days that don't work: `EXCLUDED_DATES="2026-11-19,2026-11-20"`. Skipped dates are logged each cycle.
 
 ### Location IDs
-```python
-"location_ids": [214]  # 214 = Duncan, add more IDs for other locations
+
+Configured via the `LOCATION_IDS` environment variable, a comma-separated list of ICBC location IDs. **Required** — the script will refuse to start if it's not set:
+```bash
+export LOCATION_IDS="9"          # Vancouver driver licensing (Point Grey)
+export LOCATION_IDS="9,214"      # multiple locations
+```
+
+### Booking Notification Email
+
+Configured via the `NOTIFY_EMAILS` environment variable, a comma-separated list of email addresses to notify when a booking succeeds. Optional — if unset, no notification is sent. Sent from the same `USER_GMAIL` account (via SMTP):
+```bash
+export NOTIFY_EMAILS="you@example.com,someone.else@example.com"
 ```
 
 ### Other Settings
@@ -143,6 +154,8 @@ docker-compose up -d
 docker-compose logs -f icbc-catcher
 ```
 
+Verbose logs (including request/response details and timing) are also written to a timestamped file under `./logs/` on the host (e.g. `logs/icbc_catcher_20260830_221530.log`), mounted from `/app/logs` in the container. A new log file is created each time the container starts.
+
 3. Stop the container:
 ```bash
 docker-compose down
@@ -150,10 +163,22 @@ docker-compose down
 
 ### Local Python Usage
 
-Run the script:
+Export the required environment variables (see [Configuration](#configuration) above — `LOCATION_IDS` is required, `NOTIFY_EMAILS` is optional), then run the script:
 ```bash
+export USER_LAST_NAME="YourLastName"
+export USER_LICENSE_NUMBER="1234567"
+export USER_KEYWORD="your_keyword_here"
+export USER_GMAIL="your.email@gmail.com"
+export USER_GMAIL_APP_PASSWORD="your_16_character_app_password"
+export DESIRED_DATE_START="2025-06-24"
+export DESIRED_DATE_END="2025-06-30"
+export LOCATION_IDS="9"
+export NOTIFY_EMAILS="you@example.com"   # optional
+
 python main.py
 ```
+
+No extra dependencies are needed for logging or email — it only uses `httpx`/`pytz` from `requirements.txt` plus the Python standard library. Logs are written to `./logs/` relative to wherever you run the script from, in addition to stdout.
 
 ### What the script does:
 - Start monitoring immediately
@@ -179,8 +204,8 @@ Booking completed successfully! Script terminating.
 
 Common ICBC locations and their IDs:
 - Duncan: 214
+- Vancouver driver licensing (Point Grey): 9
 - Victoria: (add ID if known)
-- Vancouver: (add ID if known)
 
 To find other location IDs, inspect network traffic in your browser when selecting different locations on the ICBC website.
 
